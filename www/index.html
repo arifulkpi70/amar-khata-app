@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b6e35">
+<title>আমার খাতা</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --green:#0b6e35; --green2:#12a150; --red:#d92d20; --redbg:#fef3f2;
+    --greenbg:#ecfdf3; --ink:#101828; --muted:#667085; --line:#eaecf0; --bg:#f4f6f4;
+  }
+  html{ font-size:16px; }
+  body{
+    font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  button{ font-family:inherit; cursor:pointer; border:none; background:none; }
+  input,textarea,select{ font-family:inherit; font-size:1rem; }
+  .hidden{ display:none !important; }
+
+  /* ---------- Header ---------- */
+  header{
+    background:linear-gradient(135deg,var(--green) 0%,var(--green2) 100%);
+    color:#fff; padding:18px 16px 20px; position:sticky; top:0; z-index:20;
+    box-shadow:0 2px 10px rgba(11,110,53,.25);
+  }
+  .header-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .app-title{ font-size:.82rem; opacity:.85; letter-spacing:.02em; }
+  .shop-name{ font-size:1.65rem; font-weight:700; line-height:1.2; word-break:break-word; }
+  .icon-btn{
+    background:rgba(255,255,255,.18); color:#fff; width:38px; height:38px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:1.05rem; flex:0 0 auto;
+  }
+  .icon-btn:active{ background:rgba(255,255,255,.32); }
+  .summary{ display:flex; gap:10px; margin-top:14px; }
+  .sum-card{
+    flex:1; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22);
+    border-radius:14px; padding:10px 12px;
+  }
+  .sum-card .lbl{ font-size:.8rem; opacity:.9; }
+  .sum-card .val{ font-size:1.3rem; font-weight:700; margin-top:2px; }
+  .sum-card.total{ background:#fff; color:var(--ink); }
+  .sum-card.total .lbl{ color:var(--muted); }
+  .sum-card.total .val{ color:var(--red); }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{ padding:12px 16px 4px; display:flex; flex-direction:column; gap:10px; }
+  .search-box{
+    display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line);
+    border-radius:12px; padding:0 12px; height:46px;
+  }
+  .search-box input{ border:none; outline:none; flex:1; height:100%; background:transparent; }
+  .filter-row{ display:flex; align-items:center; justify-content:space-between; }
+  .filter-row .count{ color:var(--muted); font-size:.88rem; }
+  .switch{ display:flex; align-items:center; gap:8px; font-size:.92rem; font-weight:600; }
+  .switch .track{
+    width:46px; height:26px; border-radius:99px; background:#d0d5dd; position:relative; transition:.2s; flex:0 0 auto;
+  }
+  .switch .track::after{
+    content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%;
+    background:#fff; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.25);
+  }
+  .switch.on .track{ background:var(--red); }
+  .switch.on .track::after{ left:23px; }
+
+  /* ---------- Customer list ---------- */
+  .list{ padding:8px 16px 96px; display:flex; flex-direction:column; gap:10px; }
+  .cust-card{
+    background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px;
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+  }
+  .cust-card:active{ background:#f9fafb; }
+  .avatar{
+    width:52px; height:52px; border-radius:50%; flex:0 0 auto; overflow:hidden;
+    background:#e0eae3; color:var(--green); display:flex; align-items:center; justify-content:center;
+    font-size:1.35rem; font-weight:700;
+  }
+  .avatar img{ width:100%; height:100%; object-fit:cover; }
+  .cust-main{ flex:1; min-width:0; }
+  .cust-name{ font-weight:700; font-size:1.05rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cust-sub{ color:var(--muted); font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bal{ text-align:right; flex:0 0 auto; }
+  .bal .amt{ font-weight:700; font-size:1.05rem; }
+  .bal .tag{ font-size:.78rem; font-weight:600; }
+  .bal.owed .amt,.bal.owed .tag{ color:var(--red); }
+  .bal.adv .amt,.bal.adv .tag{ color:#079455; }
+  .bal.zero .amt,.bal.zero .tag{ color:var(--muted); }
+  .empty{
+    text-align:center; color:var(--muted); padding:48px 20px; line-height:1.7;
+  }
+  .empty .big{ font-size:2.4rem; display:block; margin-bottom:6px; }
+
+  /* ---------- FAB ---------- */
+  .fab{
+    position:fixed; right:16px; bottom:calc(20px + env(safe-area-inset-bottom)); z-index:30;
+    background:var(--green); color:#fff; border-radius:99px; padding:14px 20px;
+    font-size:1rem; font-weight:700; box-shadow:0 8px 20px rgba(11,110,53,.35);
+    display:flex; align-items:center; gap:8px;
+  }
+  .fab:active{ background:#095a2c; }
+
+  /* ---------- Detail view ---------- */
+  .detail-head{
+    background:linear-gradient(135deg,var(--green) 0%,var(--green2) 100%); color:#fff;
+    padding:14px 16px 18px; position:sticky; top:0; z-index:20;
+  }
+  .detail-top{ display:flex; align-items:center; gap:10px; }
+  .back-btn{
+    background:rgba(255,255,255,.18); color:#fff; width:38px; height:38px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:1.15rem; flex:0 0 auto;
+  }
+  .detail-person{ display:flex; align-items:center; gap:12px; margin-top:14px; }
+  .detail-person .avatar{ background:rgba(255,255,255,.2); color:#fff; width:58px; height:58px; font-size:1.5rem; }
+  .detail-person .nm{ font-size:1.25rem; font-weight:700; line-height:1.25; }
+  .detail-person .ph{ opacity:.9; font-size:.9rem; }
+  .detail-bal{ margin-top:14px; background:#fff; color:var(--ink); border-radius:14px; padding:12px 14px;
+    display:flex; justify-content:space-between; align-items:center; }
+  .detail-bal .l{ color:var(--muted); font-size:.88rem; }
+  .detail-bal .r{ font-weight:700; font-size:1.25rem; }
+  .action-row{ display:flex; gap:10px; padding:14px 16px 4px; }
+  .act-btn{
+    flex:1; padding:14px; border-radius:14px; font-size:1.05rem; font-weight:700; color:#fff;
+  }
+  .act-btn.gave{ background:var(--red); }
+  .act-btn.gave:active{ background:#b42318; }
+  .act-btn.recv{ background:#079455; }
+  .act-btn.recv:active{ background:#067647; }
+  .txn-list{ padding:10px 16px 40px; display:flex; flex-direction:column; gap:10px; }
+  .txn-card{
+    background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px;
+    display:flex; gap:12px; align-items:flex-start;
+  }
+  .txn-ico{
+    width:40px; height:40px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center;
+    justify-content:center; font-size:1.05rem; font-weight:700;
+  }
+  .txn-card.gave .txn-ico{ background:var(--redbg); color:var(--red); }
+  .txn-card.recv .txn-ico{ background:var(--greenbg); color:#079455; }
+  .txn-main{ flex:1; min-width:0; }
+  .txn-amt{ font-weight:700; font-size:1.02rem; }
+  .txn-card.gave .txn-amt{ color:var(--red); }
+  .txn-card.recv .txn-amt{ color:#079455; }
+  .txn-note{ color:var(--ink); font-size:.92rem; margin-top:1px; word-break:break-word; }
+  .txn-time{ color:var(--muted); font-size:.8rem; margin-top:2px; }
+  .txn-del{ color:#98a2b3; font-size:1.05rem; padding:4px 6px; flex:0 0 auto; }
+  .txn-del:active{ color:var(--red); }
+  .detail-actions{ display:flex; gap:10px; padding:0 16px 30px; }
+  .ghost-btn{
+    flex:1; padding:12px; border-radius:12px; border:1px solid var(--line); background:#fff;
+    font-weight:600; font-size:.95rem;
+  }
+  .ghost-btn.danger{ color:var(--red); border-color:#fecdca; }
+
+  /* ---------- Modal / sheet ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(16,24,40,.5); z-index:50;
+    display:flex; align-items:flex-end; justify-content:center;
+  }
+  .sheet{
+    background:#fff; width:100%; max-width:560px; max-height:92vh; overflow-y:auto;
+    border-radius:20px 20px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+    animation:up .22s ease;
+  }
+  @keyframes up{ from{ transform:translateY(24px); opacity:.6; } to{ transform:none; opacity:1; } }
+  .sheet h2{ font-size:1.2rem; margin-bottom:14px; }
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:.9rem; font-weight:600; margin-bottom:6px; }
+  .field input,.field textarea{
+    width:100%; border:1px solid var(--line); border-radius:12px; padding:12px;
+    outline:none; background:#fff;
+  }
+  .field input:focus,.field textarea:focus{ border-color:var(--green2); }
+  .field textarea{ resize:vertical; min-height:64px; }
+  .photo-row{ display:flex; align-items:center; gap:12px; }
+  .photo-row .avatar{ width:64px; height:64px; font-size:1.6rem; }
+  .photo-btns{ display:flex; flex-direction:column; gap:6px; }
+  .mini-btn{
+    border:1px solid var(--line); background:#fff; border-radius:10px; padding:8px 12px;
+    font-weight:600; font-size:.88rem; text-align:left;
+  }
+  .mini-btn.danger{ color:var(--red); border-color:#fecdca; }
+  .sheet-btns{ display:flex; gap:10px; margin-top:16px; }
+  .btn{
+    flex:1; padding:14px; border-radius:12px; font-weight:700; font-size:1rem;
+  }
+  .btn.primary{ background:var(--green); color:#fff; }
+  .btn.primary:active{ background:#095a2c; }
+  .btn.cancel{ background:#f2f4f7; color:var(--ink); }
+  .btn.red{ background:var(--red); color:#fff; }
+  .seg{ display:flex; background:#f2f4f7; border-radius:12px; padding:4px; gap:4px; margin-bottom:14px; }
+  .seg button{
+    flex:1; padding:10px; border-radius:9px; font-weight:700; font-size:1rem; color:var(--muted);
+  }
+  .seg button.sel-gave{ background:var(--red); color:#fff; }
+  .seg button.sel-recv{ background:#079455; color:#fff; }
+  .hint{ color:var(--muted); font-size:.85rem; line-height:1.6; }
+  .toast{
+    position:fixed; left:50%; bottom:96px; transform:translateX(-50%); z-index:99;
+    background:#101828; color:#fff; padding:11px 18px; border-radius:99px; font-size:.92rem;
+    box-shadow:0 8px 24px rgba(0,0,0,.3); max-width:88vw; text-align:center;
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= HOME VIEW ================= -->
+<div id="view-home">
+  <header>
+    <div class="header-row">
+      <div style="flex:1;min-width:0">
+        <div class="app-title">আমার খাতা</div>
+        <div class="shop-name" id="shopNameTitle">Tonmoy Store</div>
+      </div>
+      <button class="icon-btn" id="btnSettings" title="দোকানের নাম ও সেটিংস">✎</button>
+    </div>
+    <div class="summary">
+      <div class="sum-card total">
+        <div class="lbl">মোট পাওনা</div>
+        <div class="val" id="sumTotalOwed">৳০</div>
+      </div>
+      <div class="sum-card">
+        <div class="lbl">আজ দিলাম</div>
+        <div class="val" id="sumTodayGave">৳০</div>
+      </div>
+      <div class="sum-card">
+        <div class="lbl">আজ পেলাম</div>
+        <div class="val" id="sumTodayRecv">৳০</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="কাস্টমারের নাম বা নম্বর খুঁজুন">
+    </div>
+    <div class="filter-row">
+      <span class="count" id="custCount"></span>
+      <button class="switch" id="filterOwed">
+        <span>শুধু পাওনা</span><span class="track"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="list" id="custList"></div>
+  <button class="fab" id="btnAddCustomer">＋ নতুন কাস্টমার</button>
+</div>
+
+<!-- ================= CUSTOMER DETAIL VIEW ================= -->
+<div id="view-detail" class="hidden">
+  <div class="detail-head">
+    <div class="detail-top">
+      <button class="back-btn" id="btnBack">←</button>
+      <div style="font-weight:700">কাস্টমারের হিসাব</div>
+    </div>
+    <div class="detail-person">
+      <div class="avatar" id="dAvatar"></div>
+      <div style="flex:1;min-width:0">
+        <div class="nm" id="dName"></div>
+        <div class="ph" id="dPhone"></div>
+        <div class="ph" id="dAddress"></div>
+      </div>
+    </div>
+    <div class="detail-bal">
+      <span class="l" id="dBalLabel">বাকি</span>
+      <span class="r" id="dBalValue">৳০</span>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="act-btn gave" id="btnAddGave">দিলাম (বাকি)</button>
+    <button class="act-btn recv" id="btnAddRecv">পেলাম (আদায়)</button>
+  </div>
+
+  <div class="txn-list" id="txnList"></div>
+
+  <div class="detail-actions">
+    <button class="ghost-btn" id="btnEditCustomer">✎ কাস্টমার এডিট</button>
+    <button class="ghost-btn danger" id="btnDeleteCustomer">🗑 কাস্টমার মুছুন</button>
+  </div>
+</div>
+
+<!-- ================= CUSTOMER FORM SHEET ================= -->
+<div id="sheet-customer" class="overlay hidden">
+  <div class="sheet">
+    <h2 id="custFormTitle">নতুন কাস্টমার</h2>
+    <div class="field">
+      <label>ছবি</label>
+      <div class="photo-row">
+        <div class="avatar" id="cfAvatar"></div>
+        <div class="photo-btns">
+          <button class="mini-btn" id="btnPickPhoto">📷 ছবি বেছে নিন</button>
+          <button class="mini-btn danger hidden" id="btnRemovePhoto">ছবি সরান</button>
+        </div>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" class="hidden">
+    </div>
+    <div class="field">
+      <label>নাম *</label>
+      <input type="text" id="cfName" placeholder="কাস্টমারের নাম লিখুন">
+    </div>
+    <div class="field">
+      <label>মোবাইল নম্বর</label>
+      <input type="tel" id="cfPhone" placeholder="01XXXXXXXXX">
+    </div>
+    <div class="field">
+      <label>ঠিকানা</label>
+      <input type="text" id="cfAddress" placeholder="ঠিকানা লিখুন">
+    </div>
+    <div class="sheet-btns">
+      <button class="btn cancel" data-close>বাতিল</button>
+      <button class="btn primary" id="btnSaveCustomer">সেভ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ENTRY FORM SHEET ================= -->
+<div id="sheet-entry" class="overlay hidden">
+  <div class="sheet">
+    <h2 id="entryFormTitle">নতুন এন্ট্রি</h2>
+    <div class="seg">
+      <button id="segGave">দিলাম (বাকি)</button>
+      <button id="segRecv">পেলাম (আদায়)</button>
+    </div>
+    <div class="field">
+      <label>টাকার পরিমাণ *</label>
+      <input type="number" id="efAmount" inputmode="decimal" min="0" placeholder="০">
+    </div>
+    <div class="field">
+      <label>কিসের বাকি?</label>
+      <textarea id="efNote" placeholder="কিসের জন্য বাকি/আদায় — লিখুন"></textarea>
+    </div>
+    <p class="hint">তারিখ ও সময় ঢাকার সময় অনুযায়ী নিজে নিজেই বসে যাবে।</p>
+    <div class="sheet-btns">
+      <button class="btn cancel" data-close>বাতিল</button>
+      <button class="btn primary" id="btnSaveEntry">সেভ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SETTINGS SHEET ================= -->
+<div id="sheet-settings" class="overlay hidden">
+  <div class="sheet">
+    <h2>দোকানের নাম ও সেটিংস</h2>
+    <div class="field">
+      <label>দোকানের নাম</label>
+      <input type="text" id="setShopName" placeholder="দোকানের নাম লিখুন">
+    </div>
+    <div class="sheet-btns">
+      <button class="btn cancel" data-close>বাতিল</button>
+      <button class="btn primary" id="btnSaveSettings">সেভ করুন</button>
+    </div>
+    <div style="height:18px"></div>
+    <h2>ব্যাকআপ</h2>
+    <p class="hint">সব হিসাব JSON ফাইল হিসেবে ডাউনলোড/শেয়ার করা যাবে — ফাইলটি Google Drive-এ রেখে দিলে ডেটা নিরাপদ থাকবে। (অ্যাপ থেকে অটোমেটিক Drive সিঙ্ক হয় না; ডেটা ফোনেই থাকে।) ওয়েবসাইটের ব্যাকআপ ফাইলও এখানে আমদানি করা যায়।</p>
+    <div class="sheet-btns">
+      <button class="btn cancel" id="btnExport">⬇ ব্যাকআপ ডাউনলোড / শেয়ার</button>
+      <button class="btn cancel" id="btnImport">⬆ ব্যাকআপ ফাইল থেকে আনুন</button>
+    </div>
+    <input type="file" id="importInput" accept=".json,application/json" class="hidden">
+    <div id="exportBox" class="hidden" style="margin-top:12px">
+      <div class="field">
+        <label>অথবা ব্যাকআপ JSON কপি করে রাখুন</label>
+        <textarea id="exportText" readonly style="min-height:110px;font-size:.75rem"></textarea>
+      </div>
+      <button class="btn primary" id="btnCopyExport" style="width:100%">কপি করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CONFIRM SHEET ================= -->
+<div id="sheet-confirm" class="overlay hidden">
+  <div class="sheet">
+    <h2 id="confirmTitle">নিশ্চিত করুন</h2>
+    <p class="hint" id="confirmText" style="font-size:.95rem;color:var(--ink)"></p>
+    <div class="sheet-btns">
+      <button class="btn cancel" data-close>না</button>
+      <button class="btn red" id="btnConfirmYes">হ্যাঁ, মুছুন</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+"use strict";
+
+/* ================= Helpers ================= */
+const BN_DIGITS = ["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
+const bn = s => String(s).replace(/[0-9]/g, d => BN_DIGITS[+d]);
+const BN_MONTHS = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+
+function money(n){
+  const neg = n < 0; n = Math.abs(Math.round(n * 100) / 100);
+  let s = Number.isInteger(n) ? String(n) : n.toFixed(2);
+  let [int, frac] = s.split(".");
+  int = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return (neg ? "-" : "") + "৳" + bn(frac ? int + "." + frac : int);
+}
+/* Dhaka time: Bangladesh is UTC+6 year-round */
+function dhakaParts(iso){
+  const d = new Date(new Date(iso).getTime() + 6 * 60 * 60 * 1000);
+  return {
+    y: d.getUTCFullYear(), mo: d.getUTCMonth(), da: d.getUTCDate(),
+    h: d.getUTCHours(), mi: d.getUTCMinutes()
+  };
+}
+function dhakaDateKey(iso){
+  const p = dhakaParts(iso);
+  return p.y + "-" + String(p.mo + 1).padStart(2, "0") + "-" + String(p.da).padStart(2, "0");
+}
+function todayDhakaKey(){ return dhakaDateKey(new Date().toISOString()); }
+function fmtDateTime(iso){
+  const p = dhakaParts(iso);
+  let h = p.h % 12; if (h === 0) h = 12;
+  const ampm = p.h < 12 ? "সকাল" : (p.h < 17 ? "দুপুর" : (p.h < 19 ? "বিকেল" : "রাত"));
+  const mi = String(p.mi).padStart(2, "0");
+  return bn(p.da) + " " + BN_MONTHS[p.mo] + " " + bn(p.y) + ", " + ampm + " " + bn(h) + ":" + bn(mi);
+}
+function txnISO(t){ return t.createdAt || (t.txnDate ? t.txnDate + "T12:00:00.000Z" : new Date(0).toISOString()); }
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function uid(){ return Date.now() * 1000 + Math.floor(Math.random() * 1000); }
+let toastTimer = null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), 2400);
+}
+
+/* ================= State ================= */
+const LS_KEY = "amar_khata_data_v1";
+let DB = loadDB();
+function defaultDB(){ return { shopName: "Tonmoy Store", customers: [], transactions: [] }; }
+function loadDB(){
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.customers) && Array.isArray(d.transactions)) {
+        if (typeof d.shopName !== "string") d.shopName = "Tonmoy Store";
+        return d;
+      }
+    }
+  } catch (e) { /* corrupted data -> start fresh */ }
+  return defaultDB();
+}
+function saveDB(){
+  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+  catch (e) { toast("⚠ জায়গা শেষ — ছবি কমিয়ে আবার চেষ্টা করুন"); }
+}
+function balanceOf(cid){
+  let b = 0;
+  for (const t of DB.transactions) {
+    if (t.customerId !== cid) continue;
+    b += (t.type === "gave" ? 1 : -1) * Number(t.amount || 0);
+  }
+  return Math.round(b * 100) / 100;
+}
+function customerById(id){ return DB.customers.find(c => c.id === id) || null; }
+
+/* ================= UI state ================= */
+let searchText = "";
+let onlyOwed = false;
+let currentCustomerId = null;
+let editingCustomerId = null;
+let formPhoto = null;
+let entryType = "gave";
+let confirmAction = null;
+
+/* ================= Sheets ================= */
+function openSheet(id){ document.getElementById(id).classList.remove("hidden"); }
+function closeSheets(){ document.querySelectorAll(".overlay").forEach(o => o.classList.add("hidden")); }
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheets));
+document.querySelectorAll(".overlay").forEach(o => {
+  o.addEventListener("click", e => { if (e.target === o) closeSheets(); });
+});
+function askConfirm(title, text, action){
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmText").textContent = text;
+  confirmAction = action;
+  openSheet("sheet-confirm");
+}
+document.getElementById("btnConfirmYes").addEventListener("click", () => {
+  const a = confirmAction; confirmAction = null; closeSheets();
+  if (a) a();
+});
+
+/* ================= Home ================= */
+function avatarHTML(c, cls){
+  if (c.photo) return '<div class="avatar ' + (cls || "") + '"><img src="' + c.photo + '" alt=""></div>';
+  const ch = esc((c.name || "?").trim().charAt(0) || "?");
+  return '<div class="avatar ' + (cls || "") + '">' + ch + "</div>";
+}
+function renderHome(){
+  document.getElementById("shopNameTitle").textContent = DB.shopName || "আমার খাতা";
+
+  let totalOwed = 0;
+  for (const c of DB.customers) { const b = balanceOf(c.id); if (b > 0) totalOwed += b; }
+  const tk = todayDhakaKey();
+  let tGave = 0, tRecv = 0;
+  for (const t of DB.transactions) {
+    if (dhakaDateKey(txnISO(t)) !== tk) continue;
+    if (t.type === "gave") tGave += Number(t.amount || 0); else tRecv += Number(t.amount || 0);
+  }
+  document.getElementById("sumTotalOwed").textContent = money(totalOwed);
+  document.getElementById("sumTodayGave").textContent = money(tGave);
+  document.getElementById("sumTodayRecv").textContent = money(tRecv);
+
+  const q = searchText.trim().toLowerCase();
+  let rows = DB.customers.map(c => ({ c, bal: balanceOf(c.id) }));
+  if (onlyOwed) rows = rows.filter(r => r.bal > 0);
+  if (q) rows = rows.filter(r =>
+    (r.c.name || "").toLowerCase().includes(q) || (r.c.phone || "").includes(q));
+  const lastAct = {};
+  for (const t of DB.transactions) {
+    const k = txnISO(t);
+    if (!lastAct[t.customerId] || k > lastAct[t.customerId]) lastAct[t.customerId] = k;
+  }
+  rows.sort((a, b) => {
+    if ((b.bal > 0) !== (a.bal > 0)) return b.bal > 0 ? 1 : -1;
+    const la = lastAct[a.c.id] || "", lb = lastAct[b.c.id] || "";
+    if (la !== lb) return lb < la ? -1 : 1;
+    return (a.c.name || "").localeCompare(b.c.name || "", "bn");
+  });
+
+  document.getElementById("custCount").textContent =
+    "মোট কাস্টমার: " + bn(DB.customers.length) + " জন";
+
+  const list = document.getElementById("custList");
+  if (!DB.customers.length) {
+    list.innerHTML = '<div class="empty"><span class="big">📒</span>এখনো কোনো কাস্টমার নেই।<br>নিচের "নতুন কাস্টমার" বোতামে চাপ দিয়ে প্রথম কাস্টমার যোগ করুন।</div>';
+    return;
+  }
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty"><span class="big">🔍</span>কোনো কাস্টমার পাওয়া গেল না।</div>';
+    return;
+  }
+  list.innerHTML = rows.map(r => {
+    let balHTML;
+    if (r.bal > 0) balHTML = '<div class="bal owed"><div class="amt">' + money(r.bal) + '</div><div class="tag">পাওনা</div></div>';
+    else if (r.bal < 0) balHTML = '<div class="bal adv"><div class="amt">' + money(-r.bal) + '</div><div class="tag">জমা</div></div>';
+    else balHTML = '<div class="bal zero"><div class="amt">৳০</div><div class="tag">হিসাব শোধ</div></div>';
+    const sub = [r.c.phone, r.c.address].filter(Boolean).map(esc).join(" • ");
+    return '<button class="cust-card" data-cid="' + r.c.id + '">' + avatarHTML(r.c) +
+      '<div class="cust-main"><div class="cust-name">' + esc(r.c.name) + '</div>' +
+      (sub ? '<div class="cust-sub">' + sub + "</div>" : "") + "</div>" + balHTML + "</button>";
+  }).join("");
+  list.querySelectorAll(".cust-card").forEach(el => {
+    el.addEventListener("click", () => openDetail(Number(el.dataset.cid)));
+  });
+}
+document.getElementById("searchInput").addEventListener("input", e => { searchText = e.target.value; renderHome(); });
+document.getElementById("filterOwed").addEventListener("click", function(){
+  onlyOwed = !onlyOwed; this.classList.toggle("on", onlyOwed); renderHome();
+});
+
+/* ================= Detail ================= */
+function showView(name){
+  document.getElementById("view-home").classList.toggle("hidden", name !== "home");
+  document.getElementById("view-detail").classList.toggle("hidden", name !== "detail");
+  window.scrollTo(0, 0);
+}
+function openDetail(cid){
+  currentCustomerId = cid;
+  renderDetail();
+  showView("detail");
+}
+function renderDetail(){
+  const c = customerById(currentCustomerId);
+  if (!c) { showView("home"); renderHome(); return; }
+  document.getElementById("dAvatar").outerHTML = avatarHTML(c).replace('class="avatar', 'id="dAvatar" class="avatar');
+  document.getElementById("dName").textContent = c.name || "";
+  document.getElementById("dPhone").textContent = c.phone || "";
+  document.getElementById("dAddress").textContent = c.address || "";
+  const bal = balanceOf(c.id);
+  const lbl = document.getElementById("dBalLabel");
+  const val = document.getElementById("dBalValue");
+  if (bal > 0) { lbl.textContent = "মোট পাওনা (বাকি)"; val.textContent = money(bal); val.style.color = "var(--red)"; }
+  else if (bal < 0) { lbl.textContent = "মোট জমা"; val.textContent = money(-bal); val.style.color = "#079455"; }
+  else { lbl.textContent = "বাকি"; val.textContent = "৳০"; val.style.color = "var(--muted)"; }
+
+  const txns = DB.transactions.filter(t => t.customerId === c.id)
+    .sort((a, b) => txnISO(b) < txnISO(a) ? -1 : 1);
+  const list = document.getElementById("txnList");
+  if (!txns.length) {
+    list.innerHTML = '<div class="empty"><span class="big">🧾</span>এখনো কোনো এন্ট্রি নেই।<br>দিলাম বা পেলাম বোতামে চাপ দিয়ে এন্ট্রি যোগ করুন।</div>';
+    return;
+  }
+  list.innerHTML = txns.map(t => {
+    const gave = t.type === "gave";
+    return '<div class="txn-card ' + (gave ? "gave" : "recv") + '">' +
+      '<div class="txn-ico">' + (gave ? "↑" : "↓") + "</div>" +
+      '<div class="txn-main"><div class="txn-amt">' + (gave ? "দিলাম " : "পেলাম ") + money(t.amount) + "</div>" +
+      (t.note ? '<div class="txn-note">' + esc(t.note) + "</div>" : "") +
+      '<div class="txn-time">' + fmtDateTime(txnISO(t)) + "</div></div>" +
+      '<button class="txn-del" data-tid="' + t.id + '" title="এন্ট্রি মুছুন">🗑</button></div>';
+  }).join("");
+  list.querySelectorAll(".txn-del").forEach(b => {
+    b.addEventListener("click", () => {
+      const tid = Number(b.dataset.tid);
+      askConfirm("এন্ট্রি মুছবেন?", "এই এন্ট্রিটি মুছে ফেলা হবে। হিসাব আবার হিসাব করে দেখানো হবে।", () => {
+        DB.transactions = DB.transactions.filter(t => t.id !== tid);
+        saveDB(); renderDetail(); toast("এন্ট্রি মোছা হয়েছে");
+      });
+    });
+  });
+}
+document.getElementById("btnBack").addEventListener("click", () => { showView("home"); renderHome(); });
+
+/* ================= Entry form ================= */
+function setEntryType(t){
+  entryType = t;
+  document.getElementById("segGave").className = t === "gave" ? "sel-gave" : "";
+  document.getElementById("segRecv").className = t === "received" ? "sel-recv" : "";
+  document.getElementById("entryFormTitle").textContent = t === "gave" ? "দিলাম (বাকি)" : "পেলাম (আদায়)";
+}
+document.getElementById("segGave").addEventListener("click", () => setEntryType("gave"));
+document.getElementById("segRecv").addEventListener("click", () => setEntryType("received"));
+function openEntry(t){
+  setEntryType(t);
+  document.getElementById("efAmount").value = "";
+  document.getElementById("efNote").value = "";
+  openSheet("sheet-entry");
+  setTimeout(() => document.getElementById("efAmount").focus(), 250);
+}
+document.getElementById("btnAddGave").addEventListener("click", () => openEntry("gave"));
+document.getElementById("btnAddRecv").addEventListener("click", () => openEntry("received"));
+document.getElementById("btnSaveEntry").addEventListener("click", () => {
+  const amt = parseFloat(document.getElementById("efAmount").value);
+  if (!amt || isNaN(amt) || amt <= 0) { toast("সঠিক টাকার পরিমাণ লিখুন"); return; }
+  const now = new Date();
+  DB.transactions.push({
+    id: uid(), customerId: currentCustomerId, type: entryType,
+    amount: Math.round(amt * 100) / 100,
+    note: document.getElementById("efNote").value.trim(),
+    txnDate: dhakaDateKey(now.toISOString()),
+    createdAt: now.toISOString()
+  });
+  saveDB(); closeSheets(); renderDetail();
+  toast(entryType === "gave" ? "বাকি যোগ হয়েছে" : "আদায় যোগ হয়েছে");
+});
+
+/* ================= Customer form ================= */
+function refreshFormAvatar(){
+  const tmp = { name: document.getElementById("cfName").value || "?", photo: formPhoto };
+  document.getElementById("cfAvatar").outerHTML = avatarHTML(tmp).replace('class="avatar', 'id="cfAvatar" class="avatar');
+  document.getElementById("btnRemovePhoto").classList.toggle("hidden", !formPhoto);
+}
+document.getElementById("cfName").addEventListener("input", () => { if (!formPhoto) refreshFormAvatar(); });
+document.getElementById("btnPickPhoto").addEventListener("click", () => document.getElementById("photoInput").click());
+document.getElementById("btnRemovePhoto").addEventListener("click", () => {
+  formPhoto = null; document.getElementById("photoInput").value = ""; refreshFormAvatar();
+});
+document.getElementById("photoInput").addEventListener("change", function(){
+  const f = this.files && this.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 256, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      formPhoto = cv.toDataURL("image/jpeg", 0.82);
+      refreshFormAvatar();
+    };
+    img.onerror = () => toast("ছবিটি পড়া যায়নি");
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+});
+function openCustomerForm(c){
+  editingCustomerId = c ? c.id : null;
+  formPhoto = c ? (c.photo || null) : null;
+  document.getElementById("custFormTitle").textContent = c ? "কাস্টমার এডিট" : "নতুন কাস্টমার";
+  document.getElementById("cfName").value = c ? (c.name || "") : "";
+  document.getElementById("cfPhone").value = c ? (c.phone || "") : "";
+  document.getElementById("cfAddress").value = c ? (c.address || "") : "";
+  document.getElementById("photoInput").value = "";
+  refreshFormAvatar();
+  openSheet("sheet-customer");
+}
+document.getElementById("btnAddCustomer").addEventListener("click", () => openCustomerForm(null));
+document.getElementById("btnEditCustomer").addEventListener("click", () => openCustomerForm(customerById(currentCustomerId)));
+document.getElementById("btnSaveCustomer").addEventListener("click", () => {
+  const name = document.getElementById("cfName").value.trim();
+  if (!name) { toast("কাস্টমারের নাম লিখুন"); return; }
+  const phone = document.getElementById("cfPhone").value.trim();
+  const address = document.getElementById("cfAddress").value.trim();
+  if (editingCustomerId) {
+    const c = customerById(editingCustomerId);
+    if (c) { c.name = name; c.phone = phone; c.address = address; c.photo = formPhoto; }
+    saveDB(); closeSheets(); renderDetail(); toast("কাস্টমার আপডেট হয়েছে");
+  } else {
+    const c = { id: uid(), name, phone, address, photo: formPhoto };
+    DB.customers.push(c);
+    saveDB(); closeSheets(); renderHome(); toast("নতুন কাস্টমার যোগ হয়েছে");
+  }
+});
+document.getElementById("btnDeleteCustomer").addEventListener("click", () => {
+  const c = customerById(currentCustomerId);
+  if (!c) return;
+  askConfirm("কাস্টমার মুছবেন?", '"' + c.name + '" ও তার সব হিসাবের এন্ট্রি মুছে যাবে।', () => {
+    DB.customers = DB.customers.filter(x => x.id !== c.id);
+    DB.transactions = DB.transactions.filter(t => t.customerId !== c.id);
+    saveDB(); showView("home"); renderHome(); toast("কাস্টমার মোছা হয়েছে");
+  });
+});
+
+/* ================= Settings & backup ================= */
+document.getElementById("btnSettings").addEventListener("click", () => {
+  document.getElementById("setShopName").value = DB.shopName || "";
+  document.getElementById("exportBox").classList.add("hidden");
+  openSheet("sheet-settings");
+});
+document.getElementById("btnSaveSettings").addEventListener("click", () => {
+  const v = document.getElementById("setShopName").value.trim();
+  if (!v) { toast("দোকানের নাম লিখুন"); return; }
+  DB.shopName = v; saveDB(); closeSheets(); renderHome(); toast("দোকানের নাম সেভ হয়েছে");
+});
+async function doExport() {
+  const out = {
+    app: "আমার খাতা", shopName: DB.shopName, exportedAt: new Date().toISOString(),
+    customers: DB.customers, transactions: DB.transactions
+  };
+  const json = JSON.stringify(out, null, 2);
+  const fname = "amar-khata-backup.json";
+  const Cap = window.Capacitor;
+  /* Native app: write the file and open the share sheet (Drive, WhatsApp, Files…) */
+  if (Cap && Cap.Plugins && Cap.Plugins.Filesystem && Cap.Plugins.Share) {
+    try {
+      const w = await Cap.Plugins.Filesystem.writeFile({ path: fname, data: json, directory: "CACHE", encoding: "utf8" });
+      await Cap.Plugins.Share.share({ title: "আমার খাতা — ব্যাকআপ", text: "আমার খাতা ব্যাকআপ ফাইল", url: w.uri, dialogTitle: "ব্যাকআপ সেভ / পাঠান" });
+      toast("ব্যাকআপ তৈরি হয়েছে");
+      return;
+    } catch (e) { /* fall through to download */ }
+  }
+  /* Browser / plain WebView: download the file */
+  try {
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast("ব্যাকআপ ডাউনলোড হচ্ছে");
+  } catch (e) { /* fall through to copy box */ }
+  /* Guaranteed fallback: copyable JSON */
+  document.getElementById("exportText").value = json;
+  document.getElementById("exportBox").classList.remove("hidden");
+}
+document.getElementById("btnExport").addEventListener("click", doExport);
+document.getElementById("btnCopyExport").addEventListener("click", () => {
+  const ta = document.getElementById("exportText");
+  ta.select(); ta.setSelectionRange(0, ta.value.length);
+  const done = () => toast("ব্যাকআপ কপি হয়েছে");
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, () => { document.execCommand("copy"); done(); });
+  else { document.execCommand("copy"); done(); }
+});
+document.getElementById("btnImport").addEventListener("click", () => document.getElementById("importInput").click());
+document.getElementById("importInput").addEventListener("change", function(){
+  const f = this.files && this.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if (!d || !Array.isArray(d.customers) || !Array.isArray(d.transactions)) throw new Error("bad");
+      askConfirm("ব্যাকআপ আনবেন?", "এই ব্যাকআপ আনলে বর্তমান সব হিসাব বদলে যাবে।", () => {
+        DB = {
+          shopName: typeof d.shopName === "string" && d.shopName ? d.shopName : "Tonmoy Store",
+          customers: d.customers, transactions: d.transactions
+        };
+        saveDB(); closeSheets(); showView("home"); renderHome(); toast("ব্যাকআপ আনা হয়েছে");
+      });
+    } catch (e) { toast("ফাইলটি সঠিক ব্যাকআপ নয়"); }
+  };
+  reader.readAsText(f);
+  this.value = "";
+});
+
+/* ================= Init ================= */
+renderHome();
+</script>
+</body>
+</html>
